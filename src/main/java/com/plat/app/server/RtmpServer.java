@@ -3,16 +3,17 @@ package com.plat.app.server;
 import java.io.IOException;
 import java.net.ServerSocket;
 import java.net.Socket;
+import java.nio.ByteBuffer;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.Optional;
-import com.plat.app.chunks.ChunkHeader;
+import com.plat.app.chunks.BasicHeader;
 import com.plat.app.chunks.ChunkStream;
 import com.plat.app.chunks.MsgHeader;
+import com.plat.app.handlers.Dispatcher;
 import com.plat.app.handlers.HandshakeHandler;
 import com.plat.app.handlers.ServerIO;
+import com.plat.app.types.RTMPMessage;
 import lombok.extern.slf4j.Slf4j;
-import lombok.val;
 
 @Slf4j
 public class RtmpServer {
@@ -53,31 +54,34 @@ public class RtmpServer {
 
     private void parseDataChunks(ServerIO io) throws IOException {
         while (running) {
-            ChunkHeader ch = ChunkHeader.read(io);
-            log.info("Parsed chunk basic header → fmt={}  csid={}", ch.fmt, ch.csid);
+            BasicHeader bh = BasicHeader.read(io);
+            log.info("Parsed basic header → fmt={}  csid={}", bh.fmt, bh.csid);
 
-            MsgHeader mh = MsgHeader.read(io, ch.fmt);
+            ChunkStream stream = streams.computeIfAbsent(bh.csid, id -> new ChunkStream(new RTMPMessage(bh, new MsgHeader(), null), 0));
+            stream.getMsg().setBh(bh);
+
+            MsgHeader mh = MsgHeader.read(io, stream.getMsg());
             log.info("Parsed message header → time={} typeId={} msgLength={} streamId={}",
                     mh.timestamp, mh.typeId, mh.msgLength, mh.streamId);
 
-            val msg = readChunkPayload(io, ch.csid, mh.msgLength);
-            //msg.ifPresent(this::processMessage);
+            if(stream.getSize() == 0 && mh.msgLength > 0) {
+                stream.setBuf(ByteBuffer.allocate(mh.msgLength));
+            }
+            appendChunkPayload(io, stream);
+
+            if (stream.isComplete()) {
+                stream.getMsg().setPayload(stream.getMessage());
+                Dispatcher.dispatch(stream.getMsg());
+                stream.reset(mh.msgLength);
+            }
+
         }
     }
 
-    private Optional<byte[]> readChunkPayload(final ServerIO io, int csid, int msgLength) throws IOException {
-        ChunkStream stream = streams.computeIfAbsent(csid, id -> new ChunkStream(msgLength));
-        val toRead = Math.min(stream.remainingBytes(), CHUNK_SIZE);
-
-        byte[] chunk = io.readBytes(new byte[toRead]);
-        stream.append(chunk);
-
-        if (stream.isComplete()) {
-            byte[] msg = stream.getMessage();
-            stream.reset(msgLength);
-            return Optional.of(msg);
-        }
-        return Optional.empty();
+    private void appendChunkPayload(final ServerIO io, final ChunkStream stream) throws IOException {
+        int toRead = Math.min(stream.remainingBytes(), CHUNK_SIZE);
+         byte[] chunk = io.readBytes(new byte[toRead]);
+         stream.append(chunk);
     }
 
 }

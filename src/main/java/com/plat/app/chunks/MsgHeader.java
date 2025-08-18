@@ -1,41 +1,63 @@
 package com.plat.app.chunks;
 
 import com.plat.app.handlers.ServerIO;
+import com.plat.app.types.RTMPMessage;
+import lombok.extern.slf4j.Slf4j;
 import lombok.val;
-
 import java.io.IOException;
 
+@Slf4j
 public class MsgHeader {
 
     public long timestamp;
     public int msgLength;
     public int typeId;
     public int streamId;
+    public boolean exT;
 
 
-    public static MsgHeader read(ServerIO io, int fmt) throws IOException {
-        val mh = new MsgHeader();
+    public static MsgHeader read(ServerIO io, RTMPMessage msg) throws IOException {
+        int fmt = msg.getBh().fmt;
+        val mh = msg.getMh();
 
-        mh.timestamp = readTimestamp(io);
-
-        if (fmt <= 1) {
-            mh.msgLength = readUInt24(io);
-            mh.typeId   = io.readByte() & 0xFF;
+        long time = 0;
+        if (fmt <= 2) {
+           time = readTimestamp(io);
+           mh.exT = time == 0xFFFFFF;
         }
-
         if (fmt == 0) {
-            mh.streamId = readUIntBE(4, io);
+            mh.msgLength = readUInt24(io);
+            mh.typeId = io.readByte() & 0xFF;
+            mh.streamId = Integer.reverseBytes(readUIntBE(4, io)); // little endian
+            setTimeStamp(fmt, mh, time, io);
         }
-
+        if (fmt == 1) {
+            mh.msgLength = readUInt24(io);
+            mh.typeId = io.readByte() & 0xFF;
+            setTimeStamp(fmt, mh, time, io);
+        }
+        if (fmt == 2) {
+            setTimeStamp(fmt, mh, time, io);
+        }
+        if (fmt == 3 && mh.exT) {
+           setTimeStamp(fmt, mh, time, io);
+        }
         return mh;
     }
 
-    private static long readTimestamp(ServerIO io) throws IOException {
-        int base = readUInt24(io);
-        if (base == 0xFFFFFF) {
-            return readUInt32BE(io);
+    private static void setTimeStamp(int fmt, MsgHeader mh, long time, ServerIO io) throws IOException {
+        long exT = mh.exT ? readUInt32BE(io) : time;
+        switch (fmt) {
+            case 0 : mh.timestamp = exT;
+            case 1 :
+            case 2 :
+            case 3 :
+                mh.timestamp = mh.timestamp + exT;
         }
-        return base;
+    }
+
+    private static long readTimestamp(ServerIO io) throws IOException {
+        return readUInt24(io);
     }
 
     private static int readUInt24(ServerIO io) throws IOException {
@@ -60,5 +82,4 @@ public class MsgHeader {
         }
         return value;
     }
-
 }

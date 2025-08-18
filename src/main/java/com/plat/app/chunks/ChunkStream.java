@@ -1,12 +1,20 @@
 package com.plat.app.chunks;
 
+import com.plat.app.types.RTMPMessage;
+import lombok.Getter;
+import lombok.Setter;
+
 import java.nio.ByteBuffer;
 
 public class ChunkStream {
 
-    private final ByteBuffer buf;
+    @Getter
+    private final RTMPMessage msg;
+    @Setter
+    private ByteBuffer buf;
 
-    public ChunkStream (int size) {
+    public ChunkStream (RTMPMessage msg, int size) {
+        this.msg = msg;
         this.buf = ByteBuffer.allocate(size);
     }
 
@@ -29,6 +37,10 @@ public class ChunkStream {
     public void reset(int newLength) {
         buf.clear();
         buf.limit(newLength);
+    }
+
+    public int getSize() {
+        return this.buf.capacity();
     }
 
 }
