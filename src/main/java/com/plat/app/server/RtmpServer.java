@@ -31,13 +31,13 @@ public class RtmpServer {
     public void createTCPSocket() {
         try (ServerSocket ss = new ServerSocket(PORT);
              Socket client = ss.accept()) {
-            log.info("Server running on {}", PORT);
+            log.debug("Server running on {}", PORT);
 
             ServerIO io = new ServerIO(client);
             HandshakeHandler hh = new HandshakeHandler(io);
 
             if (!hh.performHandshake()) {
-                log.info("Handshake failed");
+                log.debug("Handshake failed");
             }
 
             running = true;
@@ -55,13 +55,13 @@ public class RtmpServer {
     private void parseDataChunks(ServerIO io) throws IOException {
         while (running) {
             BasicHeader bh = BasicHeader.read(io);
-            log.info("Parsed basic header → fmt={}  csid={}", bh.fmt, bh.csid);
+            log.debug("Parsed basic header → fmt={}  csid={}", bh.fmt, bh.csid);
 
             ChunkStream stream = streams.computeIfAbsent(bh.csid, id -> new ChunkStream(new RTMPMessage(bh, new MsgHeader(), null), 0));
             stream.getMsg().setBh(bh);
 
             MsgHeader mh = MsgHeader.read(io, stream.getMsg());
-            log.info("Parsed message header → time={} typeId={} msgLength={} streamId={}",
+            log.debug("Parsed message header → time={} typeId={} msgLength={} streamId={}",
                     mh.timestamp, mh.typeId, mh.msgLength, mh.streamId);
 
             if(stream.getSize() == 0 && mh.msgLength > 0) {

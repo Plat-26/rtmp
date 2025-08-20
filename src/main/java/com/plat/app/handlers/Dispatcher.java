@@ -19,7 +19,6 @@ public class Dispatcher {
     }
 
     private static void onCommandAMF0(RTMPMessage msg) {
-        log.info("I've got a command here");
         AMF0Decoder.decode(msg.getPayload());
     }
 }

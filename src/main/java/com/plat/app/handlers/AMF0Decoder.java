@@ -11,7 +11,7 @@ public class AMF0Decoder {
         String cmd = (String) readAmf0Value(cur);
         double txn = (double) readAmf0Value(cur);
         Object args = readAmf0Value(cur);
-        log.info("cmd={}, txn={}, args={}", cmd, txn, args);
+        log.debug("cmd={}, txn={}, args={}", cmd, txn, args);
     }
 
     static Map<String,Object> parseObject(ByteCursor cur){
