@@ -2,11 +2,15 @@ package com.plat.app.chunks;
 
 import com.plat.app.handlers.ServerIO;
 import com.plat.app.types.RTMPMessage;
+import lombok.AllArgsConstructor;
+import lombok.NoArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import lombok.val;
 import java.io.IOException;
 
 @Slf4j
+@NoArgsConstructor
+@AllArgsConstructor
 public class MsgHeader {
 
     public long timestamp;
@@ -17,7 +21,7 @@ public class MsgHeader {
 
 
     public static MsgHeader read(ServerIO io, RTMPMessage msg) throws IOException {
-        int fmt = msg.getBh().fmt;
+        val fmt = msg.getBh().fmt;
         val mh = msg.getMh();
 
         long time = 0;
@@ -46,13 +50,14 @@ public class MsgHeader {
     }
 
     private static void setTimeStamp(int fmt, MsgHeader mh, long time, ServerIO io) throws IOException {
-        long exT = mh.exT ? readUInt32BE(io) : time;
+        val exT = mh.exT ? readUInt32BE(io) : time;
         switch (fmt) {
-            case 0 : mh.timestamp = exT;
+            case 0 : mh.timestamp = exT; return;
             case 1 :
             case 2 :
+                mh.timestamp = mh.timestamp + exT; return;
             case 3 :
-                mh.timestamp = mh.timestamp + exT;
+                log.debug("Skipped timestamp compute for fmt={}", fmt);
         }
     }
 

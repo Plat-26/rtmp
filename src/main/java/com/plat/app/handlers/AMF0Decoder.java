@@ -1,17 +1,21 @@
 package com.plat.app.handlers;
 
+import com.plat.app.types.CommandMsg;
 import lombok.extern.slf4j.Slf4j;
+import lombok.val;
+
 import java.util.Map;
 
 @Slf4j
 public class AMF0Decoder {
 
-    public static void decode(byte[] msg) {
-        ByteCursor cur = new ByteCursor(msg);
-        String cmd = (String) readAmf0Value(cur);
-        double txn = (double) readAmf0Value(cur);
-        Object args = readAmf0Value(cur);
+    public static CommandMsg decode(byte[] msg) {
+        val cur = new ByteCursor(msg);
+        val cmd = (String) readAmf0Value(cur);
+        val txn = (double) readAmf0Value(cur);
+        val args = readAmf0Value(cur);
         log.debug("cmd={}, txn={}, args={}", cmd, txn, args);
+        return new CommandMsg(cmd, txn, args);
     }
 
     static Map<String,Object> parseObject(ByteCursor cur){
@@ -24,9 +28,9 @@ public class AMF0Decoder {
                 if (end != 0x09) throw new IllegalStateException("Bad object-end");
                 break;
             }
-            String key = cur.strN(keyLen);
-            Object val = readAmf0Value(cur);
-            out.put(key, val);
+            val key = cur.strN(keyLen);
+            val value = readAmf0Value(cur);
+            out.put(key, value);
         }
         return out;
     }
@@ -44,7 +48,7 @@ public class AMF0Decoder {
             case 0x05: return null;
             // Undefined → map to null
             case 0x06: return null;
-            // Object (recursive)
+            // Object
             case 0x03: return parseObject(cur);
             // ECMA Array
             case 0x08: {

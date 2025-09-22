@@ -40,6 +40,10 @@ public class ServerIO {
         out.writeByte(RtmpConstants.RTMP_VERSION);
     }
 
+    public void writeByte(byte data) throws IOException {
+        out.write(data);
+    }
+
     public void writeBytes(byte[] data) throws IOException {
         out.write(data);
     }

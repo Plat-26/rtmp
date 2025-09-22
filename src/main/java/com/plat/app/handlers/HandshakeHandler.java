@@ -1,18 +1,14 @@
 package com.plat.app.handlers;
 
 import com.plat.app.constants.RtmpConstants;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
+import lombok.extern.slf4j.Slf4j;
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.security.SecureRandom;
 import java.util.Arrays;
 
-
+@Slf4j
 public class HandshakeHandler {
-    private static final Logger logger = LoggerFactory.getLogger(HandshakeHandler.class);
-
     private final ServerIO io;
 
     public HandshakeHandler(final ServerIO io) {
@@ -23,7 +19,7 @@ public class HandshakeHandler {
         // C0
         byte clientVer = io.readVersion();
         if (clientVer != RtmpConstants.RTMP_VERSION) {
-            logger.error("Invalid byte received for C0");
+            log.error("Invalid byte received for C0");
             return false;
         }
 
@@ -49,7 +45,6 @@ public class HandshakeHandler {
         ByteBuffer buf = ByteBuffer.allocate(RtmpConstants.HANDSHAKE_PACKET_SIZE);
         buf.putInt((int)System.currentTimeMillis() / 1000);
         buf.putInt(0);
-        SecureRandom s1Random = new SecureRandom();
         byte[] rnd = new byte[RtmpConstants.HANDSHAKE_PACKET_SIZE - 8];
         new SecureRandom().nextBytes(rnd);
         buf.put(rnd);
