@@ -8,11 +8,14 @@
 
 - TCP I/O
 - RTMP Handshake
-- Chunk Parsing (active)
-- AMF0 Command Decode
+- Chunk Parsing 
+- AMF0 Encode/Decode
+- NetConnection/NetStream handshake (current)
 - NIO
 
 ### Additional Notes
 
-This project is in progress and under active development.
+- This project is in progress and under active development.
 
+- RTMP’s NetConnection/NetStream handshake is notoriously chatty—connect → _result → onBWDone → releaseStream → FCPublish → createStream → _result → publish → onStatus before a single
+media packet flows.

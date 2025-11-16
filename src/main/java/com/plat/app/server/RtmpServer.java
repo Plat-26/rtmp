@@ -47,7 +47,8 @@ public class RtmpServer {
             parseDataChunks(io);
 
         } catch (final IOException ex) {
-            log.error("TCP connection failed { }", ex);        }
+            log.error("TCP connection failed { }", ex);
+        }
     }
 
 
@@ -64,7 +65,7 @@ public class RtmpServer {
             log.debug("Parsed message header → time={} typeId={} msgLength={} streamId={}",
                     mh.timestamp, mh.typeId, mh.msgLength, mh.streamId);
 
-            if (stream.getSize() == 0 && mh.msgLength > 0) {
+            if (bh.fmt <= 1) {
                 stream.setBuf(ByteBuffer.allocate(mh.msgLength));
             }
             appendChunkPayload(io, stream);
@@ -72,7 +73,7 @@ public class RtmpServer {
             if (stream.isComplete()) {
                 stream.getMsg().setPayload(stream.getMessage());
                 dispatcher.dispatch(stream.getMsg());
-                //stream.reset(mh.msgLength);
+                stream.reset(mh.msgLength);
             }
         }
     }

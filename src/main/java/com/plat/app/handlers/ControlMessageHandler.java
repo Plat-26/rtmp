@@ -6,12 +6,16 @@ import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 
-import static com.plat.app.constants.RtmpConstants.*;
+import static com.plat.app.constants.RtmpConstants.T_SET_CHUNK_SIZE;
+import static com.plat.app.constants.RtmpConstants.T_SET_PEER_BANDWIDTH;
+import static com.plat.app.constants.RtmpConstants.T_USER_CONTROL;
+import static com.plat.app.constants.RtmpConstants.T_WINDOW_ACK_SIZE;
 
 @Slf4j
 public class ControlMessageHandler {
 
     public static byte[] generateSetChunkSizeMsg() throws IOException {
+        log.info("chunk size sent");
         val buf = createMsgBuffer(16, 4, T_SET_CHUNK_SIZE);
 
         buf.putInt(4096);
@@ -19,6 +23,7 @@ public class ControlMessageHandler {
     }
 
     static byte[] generateWindowAckMsg() throws IOException {
+        log.info("window ack sent");
         val buf = createMsgBuffer(16, 4, T_WINDOW_ACK_SIZE);
 
         buf.putInt(500000000);
@@ -26,6 +31,7 @@ public class ControlMessageHandler {
     }
 
     static byte[] generateSetPeerBandwidthMsg() throws IOException {
+        log.info("peer bandwidth sent");
         val buf = createMsgBuffer(17, 5, T_SET_PEER_BANDWIDTH);
 
         //this.io.writeBytes(ackMsg.array());
@@ -37,7 +43,8 @@ public class ControlMessageHandler {
     }
 
     static byte[] generateStreamBeginMsg() throws IOException {
-        val buf = createMsgBuffer(18, 6, 0x04);
+        log.info("stream begin");
+        val buf = createMsgBuffer(18, 6, T_USER_CONTROL);
 
         //payload
         buf.put((byte) 0x00);
@@ -46,10 +53,28 @@ public class ControlMessageHandler {
         return buf.array();
     }
 
-    private static ByteBuffer createMsgBuffer(int capacity, int length, int type) {
+    static ByteBuffer createMsgBuffer(int capacity, int length, int type) {
         byte basicHeader = (byte) (0x02);
 
         val buf = ByteBuffer.allocate(capacity).order(ByteOrder.BIG_ENDIAN);
+        buf.put(basicHeader);
+
+        buf.put((byte) 0x00);
+        buf.put((byte) 0x00);
+        buf.put((byte) 0x00);
+        buf.put((byte) ((length >> 16) & 0xFF));
+        buf.put((byte) ((length >> 8) & 0xFF));
+        buf.put((byte) (length & 0xFF));
+        buf.put((byte) type);
+        buf.putInt((Integer.reverseBytes(0)));
+        return buf;
+    }
+
+    static ByteBuffer createMsgBuffer(int length, int type) {
+        byte basicHeader = (byte) (0x03);
+
+        val cap = length + 12;
+        val buf = ByteBuffer.allocate(cap).order(ByteOrder.BIG_ENDIAN);
         buf.put(basicHeader);
 
         buf.put((byte) 0x00);
