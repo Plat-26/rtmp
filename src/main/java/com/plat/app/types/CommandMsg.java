@@ -9,4 +9,5 @@ public class CommandMsg {
     private String cmd;
     private double txn;
     private Object args;
+    private String streamKey;
 }

@@ -4,12 +4,19 @@ import com.plat.app.chunks.BasicHeader;
 import com.plat.app.chunks.ChunkStream;
 import com.plat.app.chunks.MsgHeader;
 import com.plat.app.types.RTMPMessage;
+import lombok.Getter;
+import lombok.Setter;
+
 import java.util.HashMap;
 import java.util.Map;
 
 public class StreamHandler {
 
-    private Map<Integer, ChunkStream> streams;
+    private final Map<Integer, ChunkStream> streams;
+
+    @Getter
+    @Setter
+    private long chunkSize = 128;
 
     public StreamHandler() {
         streams = new HashMap<>();
@@ -17,5 +24,6 @@ public class StreamHandler {
 
     public ChunkStream get(final BasicHeader bh) {
         return streams.computeIfAbsent(bh.csid, id -> new ChunkStream(new RTMPMessage(bh, new MsgHeader(), null), 0));
+        //set the new bh from here
     }
 }

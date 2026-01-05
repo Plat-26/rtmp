@@ -13,7 +13,7 @@ public class BasicHeader {
         this.csid = csid;
     }
 
-    public static BasicHeader read(ServerIO io) throws IOException {
+    public static BasicHeader read(final ServerIO io) throws IOException {
         int b = io.readByte() & 0xFF;
         int fmt = (b >>> 6) & 0x03;
         int csid = b & 0x3F;

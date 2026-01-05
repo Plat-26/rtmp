@@ -18,4 +18,6 @@ public class RtmpConstants {
     public static final int T_AUDIO = 0x08;
     public static final int T_VIDEO = 0x09;
     public static final int T_COMMAND_AMF0 = 0x14;
+    public static final int T_DATA_MESSAGE = 0x12;
+    public static final int T_EOF = 0x0001;
 }

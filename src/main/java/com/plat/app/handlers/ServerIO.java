@@ -10,8 +10,10 @@ import java.net.Socket;
 public class ServerIO {
     private final DataInputStream in;
     private final DataOutputStream out;
+    private final Socket socket;
 
     public ServerIO(final Socket socket) throws IOException {
+        this.socket = socket;
         socket.setTcpNoDelay(true);
         this.in = new DataInputStream(socket.getInputStream());
         this.out = new DataOutputStream(socket.getOutputStream());
@@ -23,6 +25,12 @@ public class ServerIO {
 
     public byte readByte() throws IOException {
         return in.readByte();
+    }
+
+    public byte[] readBytes() throws IOException {
+        byte[] buf = new byte[128];
+        in.readFully(buf);
+        return buf;
     }
 
     public byte[] readBytes(byte[] buf) throws IOException {
@@ -38,6 +46,10 @@ public class ServerIO {
 
     public void writeVersion() throws IOException {
         out.writeByte(RtmpConstants.RTMP_VERSION);
+    }
+
+    public void closeSocket() throws IOException {
+        socket.close();
     }
 
     public void writeByte(byte data) throws IOException {

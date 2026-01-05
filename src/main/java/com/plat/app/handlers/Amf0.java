@@ -7,6 +7,8 @@ import lombok.extern.slf4j.Slf4j;
 import lombok.val;
 import java.io.ByteArrayOutputStream;
 import java.nio.ByteBuffer;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -23,13 +25,35 @@ public class Amf0 {
         return buf.toByteArray();
     }
 
+    public static void decodeData(byte[] msg) {
+        List<Object> data = new ArrayList<>();
+        val cur = new ByteCursor(msg);
+        while (cur.remaining() > 0) {
+            val decoded = readAmf0Value(cur);
+            data.add(decoded);
+        }
+        log.info("Data list: {}", data);
+    }
     public static CommandMsg decode(byte[] msg) {
+        //do we have the full message?
         val cur = new ByteCursor(msg);
         val cmd = (String) readAmf0Value(cur);
+        log.info("Got command {}", cmd);
         val txn = (double) readAmf0Value(cur);
         val args = readAmf0Value(cur);
+        String streamKey = null;
+        if(cur.remaining() > 0) {
+            streamKey = (String) readAmf0Value(cur);
+            log.info("StreamKey {}", streamKey);
+        }
+        if(cur.remaining() > 0) {
+            log.info("Still has some left");
+            val extra = (String) readAmf0Value(cur);
+            log.info("Extra {}", extra);
+        }
+        //should read other types of values if they exist
         log.debug("cmd={}, txn={}, args={}", cmd, txn, args);
-        return new CommandMsg(cmd, txn, args);
+        return new CommandMsg(cmd, txn, args, streamKey);
     }
 
     static Map<String,Object> parseObject(ByteCursor cur){
@@ -86,7 +110,7 @@ public class Amf0 {
                 return;
             }
             case NULL: {
-                buf.write(AmfOType.OBJECT.getMarker());
+                buf.write(AmfOType.NULL.getMarker());
                 return;
             }
             default: throw new UnsupportedOperationException("Object type is not supported"+ obj);

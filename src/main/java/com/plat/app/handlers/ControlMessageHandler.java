@@ -6,10 +6,7 @@ import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 
-import static com.plat.app.constants.RtmpConstants.T_SET_CHUNK_SIZE;
-import static com.plat.app.constants.RtmpConstants.T_SET_PEER_BANDWIDTH;
-import static com.plat.app.constants.RtmpConstants.T_USER_CONTROL;
-import static com.plat.app.constants.RtmpConstants.T_WINDOW_ACK_SIZE;
+import static com.plat.app.constants.RtmpConstants.*;
 
 @Slf4j
 public class ControlMessageHandler {
@@ -30,6 +27,14 @@ public class ControlMessageHandler {
         return buf.array();
     }
 
+    static byte[] generateAckBytes(int received) throws IOException {
+        log.info("send ack message for received: {}", received);
+        val buf = createMsgBuffer(16, 4, T_ACK);
+
+        buf.putInt(received);
+        return buf.array();
+    }
+
     static byte[] generateSetPeerBandwidthMsg() throws IOException {
         log.info("peer bandwidth sent");
         val buf = createMsgBuffer(17, 5, T_SET_PEER_BANDWIDTH);
@@ -42,14 +47,25 @@ public class ControlMessageHandler {
         return buf.array();
     }
 
-    static byte[] generateStreamBeginMsg() throws IOException {
+    static byte[] generateStreamBeginMsg(int streamId) throws IOException {
         log.info("stream begin");
         val buf = createMsgBuffer(18, 6, T_USER_CONTROL);
 
         //payload
         buf.put((byte) 0x00);
         buf.put((byte) 0x00);
-        buf.putInt(0);
+        buf.putInt(streamId);
+        return buf.array();
+    }
+
+    static byte[] generateStreamEOF(int streamId) throws IOException {
+        log.info("stream EOF");
+        val buf = createMsgBuffer(18, 6, T_USER_CONTROL);
+
+        //payload
+        buf.put((byte) 0x00);
+        buf.put((byte) 0x01);
+        buf.putInt(streamId);
         return buf.array();
     }
 
@@ -85,6 +101,24 @@ public class ControlMessageHandler {
         buf.put((byte) (length & 0xFF));
         buf.put((byte) type);
         buf.putInt((Integer.reverseBytes(0)));
+        return buf;
+    }
+
+    static ByteBuffer createMsgBufferWithStreamId(int length, int type, int streamId) {
+        byte basicHeader = (byte) (0x03);
+
+        val cap = length + 12;
+        val buf = ByteBuffer.allocate(cap).order(ByteOrder.BIG_ENDIAN);
+        buf.put(basicHeader);
+
+        buf.put((byte) 0x00);
+        buf.put((byte) 0x00);
+        buf.put((byte) 0x00);
+        buf.put((byte) ((length >> 16) & 0xFF));
+        buf.put((byte) ((length >> 8) & 0xFF));
+        buf.put((byte) (length & 0xFF));
+        buf.put((byte) type);
+        buf.putInt((Integer.reverseBytes(streamId)));
         return buf;
     }
 }
