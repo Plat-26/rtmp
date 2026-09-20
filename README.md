@@ -4,15 +4,29 @@
 
 **Exploratory project on Real Time Messaging Protocol**
 
-### Feature Roadmap
+Architecture:
 
-- TCP I/O
-- RTMP Handshake
-- Chunk Parsing 
-- AMF0 Encode/Decode
-- NetConnection/NetStream handshake (current)
-- NIO
+```
+Client
+  |
+  | C0/C1
+  v
+HandshakeHandler
+  |
+  | RTMP chunks
+  v
+BasicHeader / MsgHeader
+  |
+  v
+ChunkStream reassembly
+  |
+  v
+Dispatcher
+  +---- protocol control messages
+  |
+  +---- AMF0 commands
+          |
+          +-- connect
+          +-- createStream
 
-### Additional Notes
-
-- This project is in progress and under active development.
+```
