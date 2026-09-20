@@ -48,64 +48,32 @@ public class Dispatcher {
     private void onWindowAck(RTMPMessage msg) throws IOException {
         log.info("Got a window ack");
 
-        io.writeBytes(ControlMessageHandler.generateStreamBeginMsg(1));
-
-        val resultInfo = new HashMap<String, AmfObject>();
-        resultInfo.put("fmsVer", new AmfObject(AmfOType.STRING, "FMS/3,5,7,7009"));
-        resultInfo.put("capabilities", new AmfObject(AmfOType.STRING, "31.0"));
-
-        val statusInfo = new HashMap<String, AmfObject>();
-        statusInfo.put("level", new AmfObject(AmfOType.STRING, "status"));
-        statusInfo.put("code", new AmfObject(AmfOType.STRING, "NetConnection.Connect.Success"));
-        statusInfo.put("description", new AmfObject(AmfOType.STRING, "Connection succeeded."));
-        statusInfo.put("objectEncoding", new AmfObject(AmfOType.STRING, "0.0"));
-
-        val connectRes = Amf0.encode(List.of(
-                new AmfObject(AmfOType.STRING, "_result"),
-                new AmfObject(AmfOType.NUMBER, 1.0),
-                new AmfObject(AmfOType.OBJECT, resultInfo),
-                new AmfObject(AmfOType.OBJECT, statusInfo)));
-
-        io.writeBytes(sendCommand(connectRes, 0));
+        //io.writeBytes(ControlMessageHandler.generateStreamBeginMsg(msg.getMh().streamId));
     }
 
     private void onAudio(final RTMPMessage msg) throws IOException {
         log.info("Got audio data");
         //FlvWriter.write(); //write to disk
-
-        io.writeBytes(ControlMessageHandler.generateStreamEOF(1));
-        //io.closeSocket();
-
-//        val statusInfo = new HashMap<String, AmfObject>();
-//        statusInfo.put("level", new AmfObject(AmfOType.STRING, "status"));
-//        statusInfo.put("code", new AmfObject(AmfOType.STRING, "NetStream.Publish.Stop"));
-//        statusInfo.put("description", new AmfObject(AmfOType.STRING, "Publish start"));
-//
-//        val res = Amf0.encode(List.of(
-//                new AmfObject(AmfOType.STRING, "onStatus"), //cmd
-//                new AmfObject(AmfOType.NUMBER, 1.0), //transaction_id
-//                new AmfObject(AmfOType.NULL, null), //cmd object
-//                new AmfObject(AmfOType.OBJECT, statusInfo)));
-//        io.writeBytes(sendCommand(res, 1));
     }
 
     private void onDataMessage(final RTMPMessage msg) {
         log.info("Got a data message");
 
-        Amf0.decodeData(msg.getPayload());
+        MessageParser.decodeData(msg.getPayload());
     }
 
     public void onCommandAMF0(final RTMPMessage msg) throws IOException {
-        val cmdMsg = Amf0.decode(msg.getPayload());
+        val streamId =  msg.getMh().streamId;
+        val cmdMsg = MessageParser.decode(msg.getPayload());
         val cmd = cmdMsg.getCmd();
         log.debug("place command:{}", cmd);
 
         switch (cmd) {
-            case "connect": processConnectCmd(cmdMsg); return;
-            case "createStream": processCreateStream(cmdMsg); return;
+            case "connect": processConnectCmd(cmdMsg, streamId); return;
+            case "createStream": processCreateStream(cmdMsg, streamId); return;
             case "releaseStream":
             case "FCPublish": processReleaseStream(cmdMsg); return;
-            case "publish": processPublish(cmdMsg); return;
+            case "publish": processPublish(cmdMsg, streamId); return;
             case "FCUnpublish": processPublishEnd(cmdMsg); return;
             default:
                 throw new UnsupportedOperationException("Unexpected command: " + cmdMsg.getCmd());
@@ -120,7 +88,7 @@ public class Dispatcher {
         statusInfo.put("code", new AmfObject(AmfOType.STRING, "NetStream.CloseStream.Notify"));
         statusInfo.put("description", new AmfObject(AmfOType.STRING, "Net stream end"));
 
-        val res = Amf0.encode(List.of(
+        val res = MessageParser.encode(List.of(
                 new AmfObject(AmfOType.STRING, "onStatus"), //cmd
                 new AmfObject(AmfOType.NUMBER, cmdMsg.getTxn()), //transaction_id
                 new AmfObject(AmfOType.NULL, null), //cmd object
@@ -128,7 +96,7 @@ public class Dispatcher {
         io.writeBytes(sendCommand(res, 1));
     }
 
-    private void processPublish(final CommandMsg cmdMsg) throws IOException {
+    private void processPublish(final CommandMsg cmdMsg, final int streamId) throws IOException {
         log.info("Send publish");
 
         val statusInfo = new HashMap<String, AmfObject>();
@@ -136,30 +104,31 @@ public class Dispatcher {
         statusInfo.put("code", new AmfObject(AmfOType.STRING, "NetStream.Publish.Start"));
         statusInfo.put("description", new AmfObject(AmfOType.STRING, "Publish start"));
 
-        val res = Amf0.encode(List.of(
+        val res = MessageParser.encode(List.of(
                 new AmfObject(AmfOType.STRING, "onStatus"), //cmd
                 new AmfObject(AmfOType.NUMBER, cmdMsg.getTxn()), //transaction_id
                 new AmfObject(AmfOType.NULL, null), //cmd object
                 new AmfObject(AmfOType.OBJECT, statusInfo)));
-        io.writeBytes(sendCommand(res, 1));
-        io.writeBytes(ControlMessageHandler.generateStreamBeginMsg(1));
+        io.writeBytes(sendCommand(res, streamId));
     }
 
-    private void processCreateStream(final CommandMsg msg) throws IOException {
-        val createStreamRes = Amf0.encode(List.of(
+    private void processCreateStream(final CommandMsg msg, final int reqStream) throws IOException {
+        val createStreamRes = MessageParser.encode(List.of(
                 new AmfObject(AmfOType.STRING, "_result"),
                 new AmfObject(AmfOType.NUMBER, msg.getTxn()),
                 new AmfObject(AmfOType.NULL, null),
                 new AmfObject(AmfOType.NUMBER, Double.valueOf(1.0))));
 
-        io.writeBytes(sendCommand(createStreamRes, 1));
+        io.writeBytes(sendCommand(createStreamRes, reqStream));
     }
 
-    private void processConnectCmd(CommandMsg cmdMsg) throws IOException {
+    private void processConnectCmd(final CommandMsg msg, final int streamId) throws IOException {
         log.info("connect init");
         io.writeBytes(ControlMessageHandler.generateSetChunkSizeMsg());
         io.writeBytes(ControlMessageHandler.generateWindowAckMsg());
         io.writeBytes(ControlMessageHandler.generateSetPeerBandwidthMsg());
+        io.writeBytes(ControlMessageHandler.generateStreamBeginMsg(1));
+        sendConnectRes(msg, streamId);
     }
 
     private void processReleaseStream(final CommandMsg msg) throws IOException {
@@ -169,23 +138,23 @@ public class Dispatcher {
         statusInfo.put("code", new AmfObject(AmfOType.STRING, "NetStream.Play.Start"));
         statusInfo.put("description", new AmfObject(AmfOType.STRING, "Stream start"));
 
-        val res = Amf0.encode(List.of(
+        val res = MessageParser.encode(List.of(
                 new AmfObject(AmfOType.STRING, "onStatus"),
                 new AmfObject(AmfOType.NUMBER, msg.getTxn()),
                 new AmfObject(AmfOType.NULL, null),
                 new AmfObject(AmfOType.OBJECT, statusInfo)));
-        io.writeBytes(sendCommand(res, 0));
+        io.writeBytes(sendCommand(res, 1));
     }
 
 
     private void onSetChunkSize(final RTMPMessage msg) throws IOException {
         val cur = new ByteCursor(msg.getPayload());
         val size = cur.readU32BE();
-        streamHandler.setChunkSize(size);
+        streamHandler.setIncomingChunkSize(size);
         log.debug("Updated chunk size to {}", size);
+    }
 
-        io.writeBytes(ControlMessageHandler.generateStreamBeginMsg(1));
-
+    void sendConnectRes(final CommandMsg msg, int streamId) throws IOException {
         val resultInfo = new HashMap<String, AmfObject>();
         resultInfo.put("fmsVer", new AmfObject(AmfOType.STRING, "FMS/3,5,7,7009"));
         resultInfo.put("capabilities", new AmfObject(AmfOType.STRING, "31.0"));
@@ -196,17 +165,18 @@ public class Dispatcher {
         statusInfo.put("description", new AmfObject(AmfOType.STRING, "Connection succeeded."));
         statusInfo.put("objectEncoding", new AmfObject(AmfOType.STRING, "0.0"));
 
-        val connectRes = Amf0.encode(List.of(
-               new AmfObject(AmfOType.STRING, "_result"),
-               new AmfObject(AmfOType.NUMBER, 1.0),
-               new AmfObject(AmfOType.OBJECT, resultInfo),
-               new AmfObject(AmfOType.OBJECT, statusInfo)));
+        val connectRes = MessageParser.encode(List.of(
+                new AmfObject(AmfOType.STRING, "_result"),
+                new AmfObject(AmfOType.NUMBER, msg.getTxn()),
+                new AmfObject(AmfOType.OBJECT, resultInfo),
+                new AmfObject(AmfOType.OBJECT, statusInfo)));
 
-        io.writeBytes(sendCommand(connectRes, 1));
+        io.writeBytes(sendCommand(connectRes, streamId));
     }
 
-    static byte[] sendCommand(byte[] res, int streamId) {
-        val buf = createMsgBufferWithStreamId(res.length, T_COMMAND_AMF0, streamId);
+
+    static byte[] sendCommand(byte[] res, int msgStreamId) {
+        val buf = createMsgBufferWithStreamId(res.length, T_COMMAND_AMF0, msgStreamId);
 
         //payload
         buf.put(res);
@@ -232,7 +202,7 @@ public class Dispatcher {
         if (toRead <= 0) return;
         byte[] chunk = io.readBytes(new byte[toRead]);
         stream.append(chunk);
-        stream.getMsg().setPayload(stream.getMessage()); //do we need to fetch all the message first?
+        stream.getMsg().setPayload(stream.getMessage());
         this.dispatch(stream.getMsg());
     }
 }

@@ -16,7 +16,11 @@ public class StreamHandler {
 
     @Getter
     @Setter
-    private long chunkSize = 128;
+    private long outgoingChunkSize = 128;
+
+    @Getter
+    @Setter
+    private long incomingChunkSize = 128;
 
     public StreamHandler() {
         streams = new HashMap<>();

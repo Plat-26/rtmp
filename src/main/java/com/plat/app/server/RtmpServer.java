@@ -58,12 +58,11 @@ public class RtmpServer {
 
     private void parseDataChunks(final ServerIO io) throws IOException {
         while (running) {
-            //val dispatcher = new Dispatcher(io, streamHandler);
             val bh = BasicHeader.read(io);
             log.debug("Parsed basic header → fmt={} csid={}", bh.fmt, bh.csid);
 
             val stream = streamHandler.get(bh);
-            stream.getMsg().setBh(bh); //why is this needed? incase the bh was for an existing message
+            stream.getMsg().setBh(bh);
 
             val mh = MsgHeader.read(io, stream.getMsg());
             log.debug("Parsed message header → time={} typeId={} msgLength={} streamId={}",
@@ -75,7 +74,7 @@ public class RtmpServer {
             appendChunkPayload(io, stream);
 
             if (stream.isComplete()) {
-                stream.getMsg().setPayload(stream.getMessage()); //do we need to fetch all the message first?
+                stream.getMsg().setPayload(stream.getMessage());
                 dispatcher.dispatch(stream.getMsg());
                 stream.reset(mh.msgLength);
             }
@@ -83,7 +82,7 @@ public class RtmpServer {
     }
 
     private void appendChunkPayload(final ServerIO io, final ChunkStream stream) throws IOException {
-        int toRead = Math.min(stream.remainingBytes(), (int) streamHandler.getChunkSize());
+        int toRead = Math.min(stream.remainingBytes(), (int) streamHandler.getIncomingChunkSize());
         if (toRead <= 0) return;
         byte[] chunk = io.readBytes(new byte[toRead]);
         stream.append(chunk);

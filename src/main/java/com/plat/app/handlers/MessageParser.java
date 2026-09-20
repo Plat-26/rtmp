@@ -8,12 +8,11 @@ import lombok.val;
 import java.io.ByteArrayOutputStream;
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
 @Slf4j
-public class Amf0 {
+public class MessageParser {
 
     private static final byte[] OBJECT_END = { 0x00, 0x00, 0x09 };
 
@@ -25,14 +24,15 @@ public class Amf0 {
         return buf.toByteArray();
     }
 
-    public static void decodeData(byte[] msg) {
+    protected static List<Object> decodeData(byte[] msg) {
         List<Object> data = new ArrayList<>();
         val cur = new ByteCursor(msg);
         while (cur.remaining() > 0) {
             val decoded = readAmf0Value(cur);
             data.add(decoded);
         }
-        log.info("Data list: {}", data);
+        log.info("Decoded: {}", data);
+        return data;
     }
     public static CommandMsg decode(byte[] msg) {
         //do we have the full message?
@@ -117,7 +117,7 @@ public class Amf0 {
         }
     }
 
-    private static Object readAmf0Value(ByteCursor cur){
+    private static Object readAmf0Value(final ByteCursor cur){
         int marker = cur.readU8();
         switch (marker) {
             // String
