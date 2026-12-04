@@ -16,7 +16,6 @@ import lombok.val;
 @Slf4j
 public class RtmpServer {
     private static final int PORT = 1935;
-    private static final int CHUNK_SIZE = 128;
 
     private boolean running;
     private final StreamHandler streamHandler;
@@ -55,7 +54,6 @@ public class RtmpServer {
         }
     }
 
-
     private void parseDataChunks(final ServerIO io) throws IOException {
         while (running) {
             val bh = BasicHeader.read(io);
@@ -87,5 +85,4 @@ public class RtmpServer {
         byte[] chunk = io.readBytes(new byte[toRead]);
         stream.append(chunk);
     }
-
 }

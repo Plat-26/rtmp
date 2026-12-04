@@ -35,7 +35,6 @@ public class MessageParser {
         return data;
     }
     public static CommandMsg decode(byte[] msg) {
-        //do we have the full message?
         val cur = new ByteCursor(msg);
         val cmd = (String) readAmf0Value(cur);
         log.info("Got command {}", cmd);
@@ -51,7 +50,6 @@ public class MessageParser {
             val extra = (String) readAmf0Value(cur);
             log.info("Extra {}", extra);
         }
-        //should read other types of values if they exist
         log.debug("cmd={}, txn={}, args={}", cmd, txn, args);
         return new CommandMsg(cmd, txn, args, streamKey);
     }
