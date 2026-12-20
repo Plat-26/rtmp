@@ -1,8 +1,10 @@
-package com.plat.app.chunks;
+package com.plat.app.types.chunk;
 
 import com.plat.app.handlers.ServerIO;
+import lombok.extern.slf4j.Slf4j;
 import java.io.IOException;
 
+@Slf4j
 public class BasicHeader {
 
     public int csid;
@@ -27,6 +29,8 @@ public class BasicHeader {
             int hi = io.readByte() & 0xFF;
             csid =  64 + lo + (hi << 8);
         }
+
+        log.debug("Parsed basic header → fmt={} csid={}", fmt, csid);
         return new BasicHeader(fmt, csid);
     }
 }

@@ -1,7 +1,5 @@
-package com.plat.app.types;
+package com.plat.app.types.chunk;
 
-import com.plat.app.chunks.BasicHeader;
-import com.plat.app.chunks.MsgHeader;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.Setter;

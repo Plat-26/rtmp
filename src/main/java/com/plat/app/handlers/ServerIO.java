@@ -44,6 +44,29 @@ public class ServerIO {
         return buf;
     }
 
+    public int readUInt24() throws IOException {
+        int b1 = this.readByte() & 0xFF;
+        int b2 = this.readByte() & 0xFF;
+        int b3 = this.readByte() & 0xFF;
+        return (b1 << 16) | (b2 << 8) | b3;
+    }
+
+    public long readUInt32BE() throws IOException {
+        long b1 = this.readByte() & 0xFFL;
+        long b2 = this.readByte() & 0xFFL;
+        long b3 = this.readByte() & 0xFFL;
+        long b4 = this.readByte() & 0xFFL;
+        return (b1 << 24) | (b2 << 16) | (b3 << 8) | b4;
+    }
+
+    public int readUIntBE(int size) throws IOException {
+        int value = 0;
+        for (int i = 0; i < size; i++) {
+            value = (value << 8) | (this.readByte() & 0xFF);
+        }
+        return value;
+    }
+
     public void writeVersion() throws IOException {
         out.writeByte(RtmpConstants.RTMP_VERSION);
     }
