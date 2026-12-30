@@ -34,7 +34,12 @@ public class ChunkStream {
     public boolean isInProgress() {
         return buf.position() > 0 && buf.hasRemaining();
     }
+
     public byte[] getMessage() {
         return buf.array();
+    }
+
+    public void clearMessage() {
+        this.buf.clear();
     }
 }

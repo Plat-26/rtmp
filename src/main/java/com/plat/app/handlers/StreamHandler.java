@@ -1,5 +1,6 @@
 package com.plat.app.handlers;
 
+import com.plat.app.types.MediaStream;
 import com.plat.app.types.chunk.RTMPMessage;
 import com.plat.app.types.chunk.BasicHeader;
 import com.plat.app.types.chunk.ChunkStream;
@@ -19,24 +20,31 @@ import java.util.Optional;
 public class StreamHandler {
 
     private final Map<Integer, ChunkStream> streams;
+    private final Map<Integer, MediaStream> media;
 
     @Getter
     @Setter
-    private long outgoingChunkSize = 128;
+    private long outgoingChunkSize;
 
     @Getter
     @Setter
-    private long incomingChunkSize = 128;
+    private long incomingChunkSize;
+
+    private int streamCount;
 
     public StreamHandler() {
-        streams = new HashMap<>();
+        this.streamCount = 0;
+        this.outgoingChunkSize = 128;
+        this.incomingChunkSize = 128;
+        this.media = new HashMap<>();
+        this.streams = new HashMap<>();
+
     }
 
     public Optional<RTMPMessage> handle(final ServerIO io) throws IOException {
         val bh = BasicHeader.read(io);
 
-        // what happens when there's a backward seek?
-        val stream = this.get(bh);
+        val stream = this.getChunkStream(bh);
         val prevMh = stream.getMh();
 
         val isContinuation = stream.isInProgress();
@@ -77,16 +85,46 @@ public class StreamHandler {
 
     private void appendChunkPayload(final ServerIO io, final ChunkStream stream) throws IOException {
         int toRead = Math.min(stream.remainingBytes(), (int) this.getIncomingChunkSize());
-        if (toRead <= 0) return;
+        if (toRead < 1) return;
         byte[] chunk = io.readBytes(new byte[toRead]);
         stream.append(chunk);
     }
 
-    public ChunkStream get(final BasicHeader bh) throws ProtocolException {
+    public ChunkStream getChunkStream(final BasicHeader bh) throws ProtocolException {
         val stream = streams.get(bh.csid);
         if (stream == null && bh.fmt > 0) {
            throw new ProtocolException("Could not find parent header for csid {}" + bh.csid);
         }
         return streams.computeIfAbsent(bh.csid, id -> new ChunkStream(new MsgHeader(), 0));
+    }
+
+    public void abortMessage(int csid) {
+        if (!streams.containsKey(csid)) {
+            log.warn("Chunk stream delete aborted: did not find csid {}", csid);
+            return;
+        }
+        val stream = streams.get(csid);
+        if (stream.isInProgress()) stream.clearMessage();
+    }
+
+    public int createMediaStream() {
+        int key = ++streamCount;
+        media.put(key, new MediaStream());
+        return key;
+    }
+
+    public MediaStream getMediaStream(int streamId) throws ProtocolException {
+        if (!media.containsKey(streamId)) {
+            throw new ProtocolException("Media stream does not exist");
+        }
+        return media.get(streamId);
+    }
+
+    public void deleteMediaStream(int streamId) {
+        if (!media.containsKey(streamId)) {
+            log.warn("Media stream delete did not find steam ID {}", streamId);
+            return;
+        }
+        media.remove(streamId);
     }
 }

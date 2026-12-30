@@ -8,6 +8,7 @@ import lombok.val;
 import java.io.ByteArrayOutputStream;
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
+import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
 
@@ -37,21 +38,15 @@ public class MessageParser {
     public static CommandMsg decode(byte[] msg) {
         val cur = new ByteCursor(msg);
         val cmd = (String) readAmf0Value(cur);
-        log.info("Got command {}", cmd);
         val txn = (double) readAmf0Value(cur);
-        val args = readAmf0Value(cur);
-        String streamKey = null;
-        if(cur.remaining() > 0) {
-            streamKey = (String) readAmf0Value(cur);
-            log.info("StreamKey {}", streamKey);
+        val cmdObject = readAmf0Value(cur);
+
+        val data = new LinkedList<>();
+        while (cur.remaining() > 0) {
+            data.add(readAmf0Value(cur));
         }
-        if(cur.remaining() > 0) {
-            log.info("Still has some left");
-            val extra = (String) readAmf0Value(cur);
-            log.info("Extra {}", extra);
-        }
-        log.debug("cmd={}, txn={}, args={}", cmd, txn, args);
-        return new CommandMsg(cmd, txn, args, streamKey);
+        log.debug("cmd={}, txn={}, cmdObject={}, data={}", cmd, txn, cmdObject, data);
+        return new CommandMsg(cmd, txn, cmdObject, data);
     }
 
     static Map<String,Object> parseObject(ByteCursor cur){

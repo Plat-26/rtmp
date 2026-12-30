@@ -6,6 +6,7 @@ import com.plat.app.handlers.Dispatcher;
 import com.plat.app.handlers.HandshakeHandler;
 import com.plat.app.handlers.ServerIO;
 import com.plat.app.handlers.StreamHandler;
+import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
 import lombok.val;
 
@@ -13,7 +14,8 @@ import lombok.val;
 public class RtmpServer {
     private static final int PORT = 1935;
 
-    private boolean running;
+    @Setter
+    public static boolean running;
     private final StreamHandler streamHandler;
 
     public RtmpServer() {
